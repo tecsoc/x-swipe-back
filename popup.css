@@ -1,0 +1,12 @@
+body { width: 288px; margin: 0; background: #10171d; color: #f6fafb; font: 600 14px system-ui; }
+main { padding: 18px; }
+header, label { display: flex; align-items: center; gap: 12px; }
+header { font-size: 19px; letter-spacing: -.4px; }
+span { background: #87edd4; color: #102120; border-radius: 10px; font: 24px/34px system-ui; width: 34px; text-align: center; }
+fieldset { border: 0; margin: 20px 0 0; padding: 0; }
+legend, small { display: block; color: #abbac7; font: 12px system-ui; }
+label { padding: 12px; border-radius: 12px; margin-top: 7px; cursor: pointer; border: 1px solid #31404c; }
+label:hover { background: #202d36; }
+label:has(:checked) { background: #18332f; border-color: #68cdb5; }
+input { margin: 0; accent-color: #87edd4; }
+small { margin-top: 3px; }

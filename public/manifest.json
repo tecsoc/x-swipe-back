@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "X Swipe Back",
+  "version": "0.1.0",
+  "description": "Xでトラックパッドを右にスワイプして前のページに戻ります。",
+  "permissions": ["storage"],
+  "action": { "default_popup": "index.html" },
+  "content_scripts": [{
+    "matches": ["https://x.com/*"],
+    "js": ["gesture.js"],
+    "run_at": "document_start"
+  }]
+}

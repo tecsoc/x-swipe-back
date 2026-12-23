@@ -1,0 +1,24 @@
+{
+  "name": "x-swipe-back",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build && tsc gesture.ts --ignoreConfig --target es2022 --module esnext --moduleDetection legacy --types chrome --skipLibCheck --outDir dist",
+    "zip": "npm run build && cd dist && zip -qr -FS ../x-swipe-back.zip .",
+    "check": "tsc",
+    "test": "npm run build && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
