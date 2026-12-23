@@ -1,5 +1,5 @@
 const style = document.createElement('style')
-style.textContent = 'html:root, html body { overscroll-behavior-x: auto !important }'
+style.textContent = 'html:root, html body, html #react-root { overscroll-behavior-x: auto !important }'
 
 function hasHorizontalScroll(event: WheelEvent) {
   for (const element of event.composedPath()) {
@@ -10,6 +10,16 @@ function hasHorizontalScroll(event: WheelEvent) {
         /auto|scroll/.test(getComputedStyle(element).overflowX)) return true
   }
   return false
+}
+
+// Keep page handlers from cancelling Chrome's own back gesture.
+// Passive capture leaves the browser default action untouched.
+function preserveBack(event: WheelEvent) {
+  if (!event.isTrusted || event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
+      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+      -event.deltaX <= 1.5 * Math.abs(event.deltaY) ||
+      hasHorizontalScroll(event)) return
+  event.stopImmediatePropagation()
 }
 
 let last = -Infinity
@@ -48,20 +58,24 @@ function swipe(event: WheelEvent) {
 
 function apply(mode: unknown) {
   window.removeEventListener('wheel', swipe, true)
+  window.removeEventListener('wheel', preserveBack, true)
   style.remove()
   last = -Infinity
-  if (mode === 'native') document.documentElement.append(style)
+  if (mode === 'native') {
+    document.documentElement.append(style)
+    window.addEventListener('wheel', preserveBack, { capture: true, passive: true })
+  }
   if (mode === 'assist') {
     window.addEventListener('wheel', swipe, { capture: true, passive: false })
   }
 }
 
 async function initialize() {
-  const { mode } = await chrome.storage.local.get({ mode: 'assist' })
+  const { mode } = await chrome.storage.local.get({ mode: 'native' })
   apply(mode)
 }
 chrome.storage.local.onChanged.addListener(changes => {
-  if (changes.mode) apply(changes.mode.newValue ?? 'assist')
+  if (changes.mode) apply(changes.mode.newValue ?? 'native')
 })
 window.addEventListener('pageshow', event => {
   if (event.persisted) void initialize()

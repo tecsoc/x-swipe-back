@@ -29,6 +29,27 @@ test('One back per swipe, respects scroll areas and popup settings', async () =>
       await page.mouse.wheel(x,y)
     }
     const current = () => expect(page).toHaveURL('https://x.com/second')
+    const css = () => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehavior)
+    await expect.poll(css).toBe('auto none')
+    // Simulate a page that suppresses horizontal history navigation.
+    await page.evaluate(() => {
+      document.body.dataset.events = ''
+      document.addEventListener('wheel', e => {
+        document.body.dataset.events += e.deltaX < 0 ? 'x' : 'y'
+        if (e.deltaX < 0) e.preventDefault()
+      }, { passive: false })
+    })
+    const body = page.locator('body')
+    await page.mouse.move(400,300)
+    await wheel(-180)
+    await wheel(0,100)
+    await expect(body).toHaveAttribute('data-events', 'y')
+    await current()
+    await page.mouse.move(40,40)
+    await wheel(-180)
+    await expect(body).toHaveAttribute('data-events', 'yx')
+    await popup.getByText('スワイプで戻る').click()
+    await expect.poll(css).toBe('none')
     await page.mouse.move(40,40)
     await wheel(-180)
     await page.mouse.move(400,300)
@@ -44,7 +65,6 @@ test('One back per swipe, respects scroll areas and popup settings', async () =>
     await expect(page).toHaveURL('https://x.com/first')
     await page.goForward()
     await popup.getByText('Chrome 標準').click()
-    const css = () => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehavior)
     await expect.poll(css).toBe('auto none')
     await popup.getByRole('radio').last().click()
     await expect.poll(css).toBe('none')

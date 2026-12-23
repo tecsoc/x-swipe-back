@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client'
 import './popup.css'
 
 const options = [
-  ['assist', 'スワイプで戻る', '2本指で左から右へスワイプ'],
-  ['native', 'Chrome 標準', '横方向のスクロール制限を解除'],
+  ['native', 'Chrome 標準', 'Chrome の矢印と戻る操作を使う'],
+  ['assist', 'スワイプで戻る', '補助モード（矢印なし）'],
   ['off', 'オフ', 'X の動作をそのまま使う'],
 ]
 
@@ -29,7 +29,7 @@ function Popup({ initial }: { initial: string }) {
 }
 
 async function start() {
-  const { mode } = await chrome.storage.local.get({ mode: 'assist' })
+  const { mode } = await chrome.storage.local.get({ mode: 'native' })
   createRoot(document.getElementById('root')!).render(<Popup initial={String(mode)} />)
 }
 void start()
