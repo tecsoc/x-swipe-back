@@ -35,6 +35,7 @@ test('One back per swipe, respects scroll areas and popup settings', async () =>
     await page.evaluate(() => {
       document.body.dataset.events = ''
       document.addEventListener('wheel', e => {
+        if (e.deltaY) document.body.dataset.blocked = String(e.defaultPrevented)
         document.body.dataset.events += e.deltaX < 0 ? 'x' : 'y'
         if (e.deltaX < 0) e.preventDefault()
       }, { passive: false })
@@ -56,12 +57,22 @@ test('One back per swipe, respects scroll areas and popup settings', async () =>
     await wheel(-150,300)
     await wheel(160)
     await wheel(-40)
-    await page.waitForTimeout(100)
+    const checkVerticalScroll = async () => {
+      await page.evaluate(() => delete document.body.dataset.blocked)
+      await page.mouse.wheel(0,100)
+      await expect(body).toHaveAttribute('data-blocked', 'false')
+    }
+    await checkVerticalScroll()
     await current()
     await wheel(-70)
-    await page.mouse.wheel(-70,0)
+    await page.mouse.wheel(-49,0)
+    await page.waitForTimeout(60)
+    await current()
+    await page.mouse.wheel(-1,0)
+    await expect(page).toHaveURL('https://x.com/first')
     await page.mouse.wheel(-180,0)
-    await page.waitForTimeout(150)
+    await checkVerticalScroll()
+    await page.waitForTimeout(100)
     await expect(page).toHaveURL('https://x.com/first')
     await page.goForward()
     await popup.getByText('Chrome 標準').click()

@@ -12,14 +12,20 @@ function hasHorizontalScroll(event: WheelEvent) {
   return false
 }
 
+function isPlainWheel(event: WheelEvent) {
+  return event.deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
+    !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+}
+
+function startsBackSwipe(event: WheelEvent) {
+  return isPlainWheel(event) && -event.deltaX > 1.5 * Math.abs(event.deltaY) &&
+    !hasHorizontalScroll(event)
+}
+
 // Keep page handlers from cancelling Chrome's own back gesture.
 // Passive capture leaves the browser default action untouched.
 function preserveBack(event: WheelEvent) {
-  if (!event.isTrusted || event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
-      event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-      -event.deltaX <= 1.5 * Math.abs(event.deltaY) ||
-      hasHorizontalScroll(event)) return
-  event.stopImmediatePropagation()
+  if (event.isTrusted && startsBackSwipe(event)) event.stopImmediatePropagation()
 }
 
 let last = -Infinity
@@ -32,23 +38,18 @@ function swipe(event: WheelEvent) {
   // Classify once per gesture, including its inertial tail.
   if (now - last > 300) {
     distance = 0
-    state = x < 0 && -x > 1.5 * Math.abs(y) && !hasHorizontalScroll(event)
+    state = startsBackSwipe(event)
       ? 'tracking' : 'ignore'
   }
   last = now
   if (state === 'ignore') return
-  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-      event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL || !event.cancelable) {
+  // Release vertical or reversed input even during the inertial tail.
+  if (!isPlainWheel(event) || !event.cancelable || x > 0 || Math.abs(y) > Math.abs(x)) {
     state = 'ignore'
     return
   }
-  // Block native navigation only for the gesture we handle.
   event.preventDefault()
   if (state === 'done') return
-  if (x > 0 || Math.abs(y) > Math.abs(x)) {
-    state = 'ignore'
-    return
-  }
   distance -= x
   if (distance >= 120) {
     state = 'done'
